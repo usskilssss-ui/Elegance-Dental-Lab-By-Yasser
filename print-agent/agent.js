@@ -1385,6 +1385,11 @@ async function buildPrintHtml(c) {
       display: flex;
       flex-direction: column;
     }
+    .sheet-no {
+      align-self: flex-start; font-size: 22px; font-weight: 800; line-height: 1;
+      border: 2px solid #000; border-radius: 4px; padding: 3px 10px; margin-bottom: 4px;
+      direction: ltr; unicode-bidi: isolate;
+    }
     .barcode-block {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       margin: 0 auto 6px; padding: 0;
@@ -1479,12 +1484,14 @@ async function buildPrintHtml(c) {
 </head>
 <body>
   <div class="sheet">
+  ${c.sheetNo ? `<div class="sheet-no">${escapeHtml(c.sheetNo)}</div>` : ''}
   ${barcodeBlock}
   <div class="section">
     <div class="section-title">بيانات الطبيب والمريض</div>
     <div class="row"><span class="label">الطبيب</span><span class="value">${escapeHtml(c.doctor || '—')}</span></div>
     <div class="row"><span class="label">المريض</span><span class="value">${escapeHtml(c.patient || '—')}</span></div>
     <div class="row"><span class="label">الفرع</span><span class="value">${escapeHtml(c.branch || '—')}</span></div>
+    <div class="row"><span class="label">ميعاد التسليم</span><span class="value" style="direction:ltr;unicode-bidi:isolate">${escapeHtml(c.deliveryText || '—')}</span></div>
   </div>
   <div class="section section-work">
     <div class="section-title">تفاصيل العمل</div>

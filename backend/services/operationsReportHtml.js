@@ -60,7 +60,7 @@ function renderOperationsReportHtml(r, labName = '') {
 <div class="meta">${range}اتطبع: ${esc(cairo(r.generatedAt))}</div>
 ${table('🔴 متأخرة عن ميعاد التسليم', r.overdue)}
 ${table(`🟡 تسليمها بكرة${r.tomorrow ? ' — ' + r.tomorrow : ''}`, r.dueSoon)}
-${table('⏸️ واقفة أكتر من يومين في نفس المرحلة', r.stuck)}
+${table('⏸️ عدّى عليها يومين شغل ولسه ماخرجتش (من غير الجمعة)', r.stuck)}
 ${table('✅ جاهزة ومستنية الاستلام', r.readyWaiting)}
 </body></html>`;
 }

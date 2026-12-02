@@ -8,6 +8,8 @@ const dentalCaseSchema = new mongoose.Schema(
       index: true,
       // Not `required`: value is assigned in `pre('validate')` before save.
     },
+    /** Printed sheet number "request of the month/month" (e.g. 3/12), fixed on first print */
+    sheetNo: { type: String, default: '' },
     patientName: {
       type: String,
       required: [true, 'Patient name is required'],

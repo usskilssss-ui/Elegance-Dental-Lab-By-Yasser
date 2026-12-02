@@ -50,6 +50,7 @@ function rowOf(doc, c) {
     dueAt: c.due ? c.due.toISOString() : null,
     hoursOverdue: c.hoursOverdue,
     hoursInStage: c.hoursInStage,
+    workingDays: c.workingDays,
   };
 }
 
@@ -84,7 +85,7 @@ function buildOperationsReport(cases, now = new Date(), opts = {}) {
   }
   report.overdue.sort((a, b) => b.hoursOverdue - a.hoursOverdue);
   report.dueSoon.sort((a, b) => String(a.dueAt).localeCompare(String(b.dueAt)));
-  report.stuck.sort((a, b) => (b.hoursInStage || 0) - (a.hoursInStage || 0));
+  report.stuck.sort((a, b) => (b.workingDays || 0) - (a.workingDays || 0));
   report.counts = {
     overdue: report.overdue.length,
     dueSoon: report.dueSoon.length,
@@ -115,7 +116,7 @@ function formatReportText(report, labName = '', cap = 15) {
   };
   section('🔴 متأخرة عن ميعاد التسليم', report.overdue, (r) => `${r.caseNumber} — ${r.doctorName} — ${r.stageLabel} — متأخرة ${r.hoursOverdue} ساعة`);
   section(`🟡 تسليمها بكرة (${report.tomorrow || ''})`, report.dueSoon, (r) => `${r.caseNumber} — ${r.doctorName} — ${r.stageLabel} — ${fmtDue(r.dueAt)}`);
-  section('⏸️ واقفة أكتر من يومين في نفس المرحلة', report.stuck, (r) => `${r.caseNumber} — ${r.doctorName} — ${r.stageLabel} — ${r.hoursInStage} ساعة`);
+  section('⏸️ عدّى عليها يومين شغل ولسه ماخرجتش', report.stuck, (r) => `${r.caseNumber} — ${r.doctorName} — ${r.stageLabel} — ${r.workingDays ?? '—'} يوم`);
   section('✅ جاهزة ومستنية الاستلام', report.readyWaiting, (r) => `${r.caseNumber} — ${r.doctorName}`);
   return lines.join('\n');
 }
