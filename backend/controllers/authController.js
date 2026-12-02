@@ -139,6 +139,11 @@ exports.registerDoctor = async (req, res) => {
     if (!canAddClient(req.user?.role, role)) {
       return res.status(403).json({ success: false, message: 'إضافة دكتور أو معمل جديد من صلاحية الأدمن بس' });
     }
+    // One name = one account: refuse a second doctor/student/lab with the same name
+    const { findSameNameClient, sameNameMessage } = require('../services/clientDirectoryPolicy');
+    if (await findSameNameClient(fullName)) {
+      return res.status(409).json({ success: false, code: 'DUPLICATE_NAME', message: sameNameMessage(String(fullName || '').trim()) });
+    }
     const user = await createStaffUser({
       fullName,
       email,

@@ -91,6 +91,12 @@ exports.updateUser = async (req, res) => {
       return res.status(403).json({ message: 'Only admin can change user roles' });
     }
 
+    if (fullName && ['doctor', 'student', 'lab', 'requester'].includes(String(role || user.role))) {
+      const { findSameNameClient, sameNameMessage } = require('../services/clientDirectoryPolicy');
+      if (await findSameNameClient(fullName, user._id)) {
+        return res.status(409).json({ success: false, code: 'DUPLICATE_NAME', message: sameNameMessage(String(fullName).trim()) });
+      }
+    }
     if (fullName) user.fullName = fullName;
     if (phone !== undefined && phone !== null) user.phone = phone;
     if (department !== undefined) user.department = department;
