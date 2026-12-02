@@ -163,6 +163,10 @@ const POLL_INTERVAL_MS = Number(config.POLL_INTERVAL_MS) || 20000;
 const LAB_NAME = String(config.LAB_NAME || 'OCCLA Dental Lab').trim() || 'OCCLA Dental Lab';
 const PRINTER_CHECK_MS = Number(config.PRINTER_CHECK_MS) || 10000;
 
+// Small Bluetooth sticker printer: the sheet number (3/12) for the case box, after each sheet
+const sticker = require('./sticker');
+sticker.init(config);
+
 console.log('🖨️  Elegance Print Agent starting...');
 console.log(`   Server  : ${SERVER_URL}`);
 console.log(`   Printer : ${PRINTER_NAME}`);
@@ -202,6 +206,7 @@ function writeAgentState(connected) {
         printerDown,
         authError,
         lastError,
+        sticker: sticker.stickerStatus(),
         ts: new Date().toISOString(),
       }),
       'utf8'
@@ -660,6 +665,8 @@ async function processQueue() {
       // Don't await HTTP — paper is already printing
       reportStatus(job.jobId, 'done').catch(() => {});
       fs.unlink(pdfPath, () => {});
+      // Case sheet → sticker with the same number for the box (never blocks the queue)
+      if (!isReceipt && !isReport && job.printData?.sheetNo) void sticker.printSticker(job.printData.sheetNo);
     } catch (err) {
       console.error(`   ❌ Print failed:`, err.message);
       if (completedIds.has(job.jobId)) {
