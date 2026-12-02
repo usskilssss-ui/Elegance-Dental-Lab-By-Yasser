@@ -1415,6 +1415,13 @@ export class Secretary implements OnInit, OnDestroy {
     return sameDoctorName(a, b);
   }
 
+  /** New student case whose name already belongs to a student account (same bill). */
+  existingStudentNote(): boolean {
+    if (this.dialogMode() !== 'create' || this.formRequesterType() !== 'student') return false;
+    const name = String(this.formDraft.doctor || '').trim();
+    return !!name && this.nameHasRoleAccount(name, 'student');
+  }
+
   private nameHasRoleAccount(name: string, kind: ClientAccountKind): boolean {
     const list =
       kind === 'student'

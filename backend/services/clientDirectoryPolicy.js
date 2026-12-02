@@ -41,4 +41,21 @@ async function findClientAccount(name, requesterType) {
   return users.find((u) => normalizeDoctorKey(u.fullName) === key) || null;
 }
 
-module.exports = { canAddClient, mustPickFromList, notInListMessage, findClientAccount, LIST_ONLY_TYPES };
+/**
+ * Any client account (doctor, student or lab, active or stopped) with the same name.
+ * Cases and bills are matched by name, so two people with one name would share one bill.
+ * @param {string} [exceptId] ignore this account (renaming it to its own name)
+ */
+async function findSameNameClient(name, exceptId = null) {
+  const key = normalizeDoctorKey(name);
+  if (!key) return null;
+  const User = require('../models/User');
+  const users = await User.find({ role: { $in: ['doctor', 'student', 'lab', 'requester'] } }).select('fullName role').lean();
+  return users.find((u) => String(u._id) !== String(exceptId || '') && normalizeDoctorKey(u.fullName) === key) || null;
+}
+
+function sameNameMessage(name) {
+  return `الاسم «${name}» موجود بالفعل. لو ده شخص تاني اكتب الاسم بحاجة تميّزه، زي آخر أرقام الموبايل أو الدفعة (مثلًا: ${name} - 0101)`;
+}
+
+module.exports = { canAddClient, mustPickFromList, notInListMessage, findClientAccount, findSameNameClient, sameNameMessage, LIST_ONLY_TYPES };
