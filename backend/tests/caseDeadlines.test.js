@@ -97,3 +97,23 @@ describe('classifyCase', () => {
     expect(classifyCase(doc, now).stuck).toBe(false);
   });
 });
+
+describe('still in the lab after 2 working days (Friday off)', () => {
+  const { workingDaysSince, classifyCase: classify } = require('../utils/caseDeadlines');
+  // 2026-12-03 is a Thursday, 12-04 Friday, 12-05 Saturday, 12-06 Sunday
+  test('the day it came in does not count', () => {
+    expect(workingDaysSince('2026-12-03T08:00:00Z', new Date('2026-12-03T15:00:00Z'))).toBe(0);
+  });
+  test('received Thursday: Friday is skipped, flagged on Sunday', () => {
+    expect(workingDaysSince('2026-12-03T08:00:00Z', new Date('2026-12-05T10:00:00Z'))).toBe(1);
+    expect(workingDaysSince('2026-12-03T08:00:00Z', new Date('2026-12-06T10:00:00Z'))).toBe(2);
+    const doc = { currentStage: 'design', createdAt: '2026-12-03T08:00:00Z' };
+    expect(classify(doc, new Date('2026-12-05T10:00:00Z')).stuck).toBe(false);
+    expect(classify(doc, new Date('2026-12-06T10:00:00Z')).stuck).toBe(true);
+  });
+  test('any stage counts, not only the same stage; ready cases are not listed here', () => {
+    const moved = { currentStage: 'finishing', createdAt: '2026-11-29T08:00:00Z', stageTimestamps: { finishing: '2026-12-01T09:00:00Z' } };
+    expect(classify(moved, new Date('2026-12-01T10:00:00Z')).stuck).toBe(true);
+    expect(classify({ currentStage: 'completed', createdAt: '2026-11-20T08:00:00Z' }, new Date('2026-12-01T10:00:00Z')).stuck).toBe(false);
+  });
+});

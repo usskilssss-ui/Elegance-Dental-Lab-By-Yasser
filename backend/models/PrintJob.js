@@ -6,6 +6,9 @@ const printJobSchema = new mongoose.Schema(
       doctor:     { type: String, required: true },
       patient:    { type: String, required: true },
       branch:     { type: String, default: '' },
+      /** Sheet only: "3/12" and the delivery date promised to the doctor (added by the server) */
+      sheetNo:      { type: String, default: '' },
+      deliveryText: { type: String, default: '' },
       caseType:   { type: String, default: '' },
       workType:   { type: String, default: '' },
       workDetail: { type: String, default: '' },

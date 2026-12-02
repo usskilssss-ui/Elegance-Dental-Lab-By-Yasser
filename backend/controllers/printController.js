@@ -121,6 +121,9 @@ exports.createPrintJob = async (req, res) => {
       }
     }
 
+    // Sheet number (3/12) and delivery date come from the saved case
+    data = await require('../services/sheetNumber').enrichSheetData(data);
+
     const job = await PrintJob.create({
       printData: data,
       status: 'pending',
