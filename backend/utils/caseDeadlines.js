@@ -6,6 +6,8 @@ const { cairoDateTimeToUtc, cairoParts } = require('./cairoTime');
 
 const META = '__META__\n';
 const STUCK_HOURS = 48;
+/** Lab rule: a case still in the lab after this many working days (Friday off) is flagged. */
+const LATE_WORKING_DAYS = 2;
 const SOON_HOURS = 24;
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -42,6 +44,28 @@ function caseDueAt(doc) {
   return null;
 }
 
+/** Cairo calendar day of an instant as a UTC-midnight Date (for day arithmetic). */
+function cairoDay(d) {
+  const p = cairoParts(d);
+  return new Date(Date.UTC(p.year, p.month - 1, p.day));
+}
+
+/**
+ * Working days that passed since the case was received, Fridays not counted.
+ * The day it came in does not count: received Sunday → Tuesday = 2; received Thursday → Sunday = 2.
+ */
+function workingDaysSince(start, now = new Date()) {
+  const s = start ? new Date(start) : null;
+  if (!s || Number.isNaN(s.getTime())) return null;
+  const day = cairoDay(s);
+  const end = cairoDay(now);
+  let n = 0;
+  for (let t = day.getTime() + 86400000; t <= end.getTime(); t += 86400000) {
+    if (new Date(t).getUTCDay() !== 5) n += 1; // 5 = Friday
+  }
+  return n;
+}
+
 /** When the case entered its current stage (falls back to creation time). */
 function stageEnteredAt(doc) {
   const ts = doc?.stageTimestamps || {};
@@ -69,10 +93,12 @@ function classifyCase(doc, now = new Date()) {
     readyWaiting: ready,
     overdue: !ready && msLeft !== null && msLeft < 0,
     dueSoon: !ready && dueKey !== null && dueKey === cairoTomorrowKey(now),
-    stuck: !ready && hoursInStage !== null && hoursInStage > STUCK_HOURS,
+    // "Still in the lab": received 2+ working days ago (Fridays off) and not ready / delivered yet
+    stuck: !ready && (workingDaysSince(doc?.createdAt, now) ?? -1) >= LATE_WORKING_DAYS,
+    workingDays: workingDaysSince(doc?.createdAt, now),
     hoursOverdue: msLeft !== null && msLeft < 0 ? Math.floor(-msLeft / 3600000) : 0,
     hoursInStage,
   };
 }
 
-module.exports = { caseDueAt, classifyCase, metaOf, cairoTomorrowKey, STUCK_HOURS, SOON_HOURS };
+module.exports = { caseDueAt, classifyCase, metaOf, cairoTomorrowKey, workingDaysSince, STUCK_HOURS, SOON_HOURS, LATE_WORKING_DAYS };
