@@ -158,60 +158,23 @@ function assertForwardTransition(fromRaw, toRaw) {
 }
 
 /** Station scan: only advance into the station’s target from allowed prior stages */
-function buildStationAllowedFrom() {
-  const cfg = workflowCache;
-  const enabled = new Set(cfg.enabledStages);
-  const designFrom = new Set(['waiting', 'design']);
-  if (enabled.has('secretary')) designFrom.add('secretary');
-
-  const finishingFrom = new Set(['finishing']);
-  if (enabled.has('design')) finishingFrom.add('design');
-  if (enabled.has('khart')) finishingFrom.add('khart');
-
-  const receptionFrom = new Set(['completed']);
-  if (enabled.has('finishing')) receptionFrom.add('finishing');
-
-  // Temporary lab mode: scanner1 (منتهية) may complete from any open stage
-  if (scanner1SkipEnabled()) {
-    for (const s of STAGE_ORDER) {
-      if (s !== 'exited') receptionFrom.add(s);
-    }
-  }
-
-  return {
-    design: designFrom,
-    finishing: finishingFrom,
-    reception: receptionFrom,
-  };
-}
-
+/**
+ * Lab rule (2026-12): station scanners move a case with no stage conditions — forward or back.
+ * A ready case scanned at the design or finishing scanner goes back to design / finishing.
+ * Only an exited (delivered) case is refused: its bill is frozen at exit.
+ */
 function assertStationTransition(station, fromRaw, targetStage) {
   const from = normalizeStage(fromRaw);
   if (from === 'exited') {
     return { ok: false, message: 'الحالة خارجة بالفعل ولا يمكن نقلها' };
   }
-  const map = buildStationAllowedFrom();
-  const allowed = map[station];
-  if (!allowed || !allowed.has(from)) {
-    return {
-      ok: false,
-      message: `لا يمكن مسح الحالة من مرحلة «${from}» إلى هذه المحطة`,
-    };
+  if (!['design', 'finishing', 'reception'].includes(String(station || ''))) {
+    return { ok: false, message: 'المحطة غير معروفة' };
   }
-  if (from === targetStage) {
+  if (from === normalizeStage(targetStage)) {
     return { ok: true, same: true };
   }
-
-  // Scanner1 temporary skip: jump straight to completed without intermediate gates
-  if (
-    station === 'reception' &&
-    normalizeStage(targetStage) === 'completed' &&
-    scanner1SkipEnabled()
-  ) {
-    return { ok: true, same: false, skipped: true };
-  }
-
-  return assertForwardTransition(from, targetStage);
+  return { ok: true, same: false };
 }
 
 function assertCanComplete(doc) {
